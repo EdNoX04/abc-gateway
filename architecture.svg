@@ -1,0 +1,177 @@
+<svg viewBox="0 0 1100 720" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1730"/><stop offset="1" stop-color="#070b16"/>
+    </linearGradient>
+    <linearGradient id="link" x1="0" x2="1">
+      <stop offset="0" stop-color="#2a3a6e"/><stop offset="1" stop-color="#3a2a6e"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" x2="1">
+      <stop offset="0" stop-color="#6d8bff"/><stop offset="1" stop-color="#c06bff"/>
+    </linearGradient>
+    <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#6d8bff"/>
+    </marker>
+    <marker id="arrg" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#39d98a"/>
+    </marker>
+  </defs>
+
+  <rect width="1100" height="720" fill="url(#bg)"/>
+
+  <!-- title -->
+  <text x="40" y="48" fill="#e8edff" font-size="26" font-weight="700">Adaptive Backbone Compression Gateway</text>
+  <text x="40" y="74" fill="#8aa0c9" font-size="14">Per-flow codec selection · compress at ingress, decompress at egress · lossless by construction</text>
+
+  <!-- ===== top row: end-to-end path ===== -->
+  <!-- Site A -->
+  <rect x="40" y="110" width="120" height="92" rx="12" fill="#0b1226" stroke="#1d2b50"/>
+  <text x="100" y="142" fill="#e8edff" font-size="13" font-weight="700" text-anchor="middle">Site / DC A</text>
+  <text x="100" y="162" fill="#8aa0c9" font-size="11" text-anchor="middle">mixed traffic:</text>
+  <text x="100" y="178" fill="#8aa0c9" font-size="11" text-anchor="middle">logs · API · web</text>
+  <text x="100" y="192" fill="#8aa0c9" font-size="11" text-anchor="middle">video · TLS</text>
+
+  <!-- Gateway A -->
+  <rect x="210" y="100" width="190" height="112" rx="14" fill="#0e1730" stroke="#2b3c6b"/>
+  <rect x="210" y="100" width="190" height="30" rx="14" fill="#13203f"/>
+  <text x="305" y="120" fill="#e8edff" font-size="14" font-weight="700" text-anchor="middle">Gateway A — ingress</text>
+  <text x="305" y="152" fill="#8aa0c9" font-size="12" text-anchor="middle">classify → decide → compress</text>
+  <text x="305" y="172" fill="#8aa0c9" font-size="12" text-anchor="middle">attach 1-byte codec/dict id</text>
+  <text x="305" y="194" fill="#39d98a" font-size="12" text-anchor="middle" font-weight="700">⇩ see pipeline below</text>
+
+  <!-- backbone link -->
+  <rect x="430" y="138" width="240" height="20" rx="10" fill="url(#link)"/>
+  <rect x="430" y="138" width="120" height="20" rx="10" fill="#6d8bff" opacity="0.55"/>
+  <text x="550" y="128" fill="#8aa0c9" font-size="12" text-anchor="middle">backbone link · compressed segment</text>
+  <text x="550" y="178" fill="#39d98a" font-size="12" text-anchor="middle" font-weight="700">~51% fewer bytes on the wire</text>
+
+  <!-- Gateway B -->
+  <rect x="700" y="100" width="190" height="112" rx="14" fill="#0e1730" stroke="#2b3c6b"/>
+  <rect x="700" y="100" width="190" height="30" rx="14" fill="#13203f"/>
+  <text x="795" y="120" fill="#e8edff" font-size="14" font-weight="700" text-anchor="middle">Gateway B — egress</text>
+  <text x="795" y="154" fill="#8aa0c9" font-size="12" text-anchor="middle">read id → decompress</text>
+  <text x="795" y="176" fill="#8aa0c9" font-size="12" text-anchor="middle">verify lossless</text>
+  <text x="795" y="198" fill="#8aa0c9" font-size="12" text-anchor="middle">forward original bytes</text>
+
+  <!-- Site B -->
+  <rect x="940" y="110" width="120" height="92" rx="12" fill="#0b1226" stroke="#1d2b50"/>
+  <text x="1000" y="142" fill="#e8edff" font-size="13" font-weight="700" text-anchor="middle">Site / DC B</text>
+  <text x="1000" y="164" fill="#8aa0c9" font-size="11" text-anchor="middle">receives exact</text>
+  <text x="1000" y="180" fill="#8aa0c9" font-size="11" text-anchor="middle">original data</text>
+
+  <!-- arrows top row -->
+  <line x1="160" y1="156" x2="206" y2="156" stroke="#6d8bff" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="400" y1="148" x2="428" y2="148" stroke="#6d8bff" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="670" y1="148" x2="698" y2="148" stroke="#6d8bff" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="890" y1="156" x2="936" y2="156" stroke="#6d8bff" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <!-- ===== decision pipeline ===== -->
+  <text x="40" y="268" fill="#e8edff" font-size="16" font-weight="700">Per-flow decision pipeline (Gateway A)</text>
+
+  <!-- pipeline boxes -->
+  <g font-size="12">
+    <!-- 1 -->
+    <rect x="40" y="288" width="150" height="74" rx="11" fill="#0e1730" stroke="#2b3c6b"/>
+    <text x="115" y="310" fill="#6d8bff" font-size="11" font-weight="700" text-anchor="middle">1 · ENTROPY PROBE</text>
+    <text x="115" y="330" fill="#cfd9f5" text-anchor="middle">≥7.5 b/byte?</text>
+    <text x="115" y="348" fill="#8aa0c9" text-anchor="middle">→ bypass (no CPU)</text>
+    <!-- 2 -->
+    <rect x="210" y="288" width="150" height="74" rx="11" fill="#0e1730" stroke="#2b3c6b"/>
+    <text x="285" y="310" fill="#6d8bff" font-size="11" font-weight="700" text-anchor="middle">2 · SMALL-PKT GUARD</text>
+    <text x="285" y="330" fill="#cfd9f5" text-anchor="middle">&lt; 512 B?</text>
+    <text x="285" y="348" fill="#8aa0c9" text-anchor="middle">→ passthrough</text>
+    <!-- 3 -->
+    <rect x="380" y="288" width="150" height="74" rx="11" fill="#0e1730" stroke="#2b3c6b"/>
+    <text x="455" y="310" fill="#6d8bff" font-size="11" font-weight="700" text-anchor="middle">3 · CLASS CEILING</text>
+    <text x="455" y="330" fill="#cfd9f5" text-anchor="middle">control/realtime</text>
+    <text x="455" y="348" fill="#8aa0c9" text-anchor="middle">→ cap at fast tier</text>
+    <!-- 4 -->
+    <rect x="550" y="288" width="150" height="74" rx="11" fill="#0e1730" stroke="#2b3c6b"/>
+    <text x="625" y="310" fill="#6d8bff" font-size="11" font-weight="700" text-anchor="middle">4 · CPU GOVERNOR</text>
+    <text x="625" y="330" fill="#cfd9f5" text-anchor="middle">load high?</text>
+    <text x="625" y="348" fill="#8aa0c9" text-anchor="middle">→ shed heavy tiers</text>
+    <!-- 5 -->
+    <rect x="720" y="288" width="150" height="74" rx="11" fill="#0e1730" stroke="#2b3c6b"/>
+    <text x="795" y="310" fill="#6d8bff" font-size="11" font-weight="700" text-anchor="middle">5 · LATENCY BUDGET</text>
+    <text x="795" y="330" fill="#cfd9f5" text-anchor="middle">strongest codec</text>
+    <text x="795" y="348" fill="#8aa0c9" text-anchor="middle">with delay ≤ 5 ms</text>
+    <!-- 6 -->
+    <rect x="890" y="288" width="170" height="74" rx="11" fill="#0e2a1f" stroke="#2f6b4f"/>
+    <text x="975" y="310" fill="#39d98a" font-size="11" font-weight="700" text-anchor="middle">6 · LOSSLESS VERIFY</text>
+    <text x="975" y="330" fill="#cfd9f5" text-anchor="middle">byte-for-byte</text>
+    <text x="975" y="348" fill="#8aa0c9" text-anchor="middle">expand → passthrough</text>
+  </g>
+  <!-- pipeline arrows -->
+  <g stroke="#6d8bff" stroke-width="2" marker-end="url(#arr)">
+    <line x1="190" y1="325" x2="208" y2="325"/>
+    <line x1="360" y1="325" x2="378" y2="325"/>
+    <line x1="530" y1="325" x2="548" y2="325"/>
+    <line x1="700" y1="325" x2="718" y2="325"/>
+  </g>
+  <line x1="870" y1="325" x2="888" y2="325" stroke="#39d98a" stroke-width="2" marker-end="url(#arrg)"/>
+
+  <!-- CPU feedback loop -->
+  <path d="M795 212 C795 250, 625 250, 625 286" fill="none" stroke="#ffb454" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arr)" opacity="0.0"/>
+  <path d="M625 386 C625 410, 980 410, 980 386" fill="none" stroke="#ffb454" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <text x="800" y="406" fill="#ffb454" font-size="11" text-anchor="middle">measured CPU load feeds back into the governor (4)</text>
+
+  <!-- ===== codec ladder ===== -->
+  <text x="40" y="470" fill="#e8edff" font-size="16" font-weight="700">Codec ladder</text>
+  <g font-size="12">
+    <rect x="40" y="486" width="230" height="44" rx="10" fill="#0e1730" stroke="#3a4673"/>
+    <circle cx="62" cy="508" r="6" fill="#5f74a3"/>
+    <text x="80" y="504" fill="#cfd9f5" font-weight="700">passthrough</text>
+    <text x="80" y="521" fill="#8aa0c9">bypass · 1.0× · ~0 CPU</text>
+
+    <rect x="40" y="538" width="230" height="44" rx="10" fill="#0e1730" stroke="#3a4673"/>
+    <circle cx="62" cy="560" r="6" fill="#39d98a"/>
+    <text x="80" y="556" fill="#cfd9f5" font-weight="700">lz-fast (LZ4)</text>
+    <text x="80" y="573" fill="#8aa0c9">latency-critical · ~260+ MB/s</text>
+
+    <rect x="40" y="590" width="230" height="44" rx="10" fill="#0e1730" stroke="#3a4673"/>
+    <circle cx="62" cy="612" r="6" fill="#6d8bff"/>
+    <text x="80" y="608" fill="#cfd9f5" font-weight="700">lz-balanced (Zstd-3)</text>
+    <text x="80" y="625" fill="#8aa0c9">default for web/API · good ratio</text>
+
+    <rect x="40" y="642" width="230" height="44" rx="10" fill="#0e1730" stroke="#3a4673"/>
+    <circle cx="62" cy="664" r="6" fill="#c06bff"/>
+    <text x="80" y="660" fill="#cfd9f5" font-weight="700">lz-max (Zstd-19/Brotli)</text>
+    <text x="80" y="677" fill="#8aa0c9">bulk/elastic · max ratio</text>
+  </g>
+
+  <!-- ===== constraints ===== -->
+  <text x="320" y="470" fill="#e8edff" font-size="16" font-weight="700">Constraints honoured simultaneously</text>
+  <g font-size="12.5">
+    <rect x="320" y="486" width="350" height="46" rx="10" fill="#0e2a1f" stroke="#2f6b4f"/>
+    <text x="338" y="506" fill="#39d98a" font-weight="700">✓ Lossless</text>
+    <text x="338" y="524" fill="#8aa0c9">every codec reversible · verified · safe fallback</text>
+
+    <rect x="320" y="540" width="350" height="46" rx="10" fill="#101a36" stroke="#2b3c6b"/>
+    <text x="338" y="560" fill="#6d8bff" font-weight="700">✓ Low latency</text>
+    <text x="338" y="578" fill="#8aa0c9">≤5 ms/flow budget · fast-path for control/RT</text>
+
+    <rect x="320" y="594" width="350" height="46" rx="10" fill="#2a200f" stroke="#6b551f"/>
+    <text x="338" y="614" fill="#ffb454" font-weight="700">✓ CPU / cost budget</text>
+    <text x="338" y="632" fill="#8aa0c9">entropy bypass + governor shed heavy tiers</text>
+
+    <rect x="320" y="648" width="350" height="46" rx="10" fill="#211033" stroke="#5a2f6b"/>
+    <text x="338" y="668" fill="#c06bff" font-weight="700">✓ Max ratio</text>
+    <text x="338" y="686" fill="#8aa0c9">escalate + trained dictionaries when headroom</text>
+  </g>
+
+  <!-- ===== measured result card ===== -->
+  <rect x="700" y="486" width="360" height="208" rx="14" fill="#0e1730" stroke="#2b3c6b"/>
+  <text x="880" y="512" fill="#e8edff" font-size="15" font-weight="700" text-anchor="middle">Measured (simulation)</text>
+  <line x1="720" y1="524" x2="1040" y2="524" stroke="#1d2b50"/>
+
+  <text x="724" y="556" fill="#8aa0c9" font-size="13">Bandwidth saved</text>
+  <text x="1036" y="556" fill="#39d98a" font-size="15" font-weight="700" text-anchor="end">51.2%</text>
+  <text x="724" y="586" fill="#8aa0c9" font-size="13">Overall ratio</text>
+  <text x="1036" y="586" fill="#e8edff" font-size="15" font-weight="700" text-anchor="end">2.05×</text>
+  <text x="724" y="616" fill="#8aa0c9" font-size="13">Avg added latency</text>
+  <text x="1036" y="616" fill="#e8edff" font-size="15" font-weight="700" text-anchor="end">2.30 ms (budget 5)</text>
+  <text x="724" y="646" fill="#8aa0c9" font-size="13">Per-flow ratios</text>
+  <text x="1036" y="646" fill="#e8edff" font-size="15" font-weight="700" text-anchor="end">6× – 263×</text>
+  <text x="724" y="676" fill="#8aa0c9" font-size="13">Lossless</text>
+  <text x="1036" y="676" fill="#39d98a" font-size="15" font-weight="700" text-anchor="end">100% verified</text>
+</svg>

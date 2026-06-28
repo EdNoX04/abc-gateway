@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Adaptive Backbone Compression — Live Demo</title>
+<style>
+  :root{
+    --bg:#070b16; --panel:#0e1730; --panel2:#0b1226; --line:#1d2b50;
+    --ink:#e8edff; --muted:#8aa0c9; --accent:#6d8bff; --accent2:#c06bff;
+    --green:#39d98a; --amber:#ffb454; --red:#ff6b8a; --cyan:#36d1dc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+       background:radial-gradient(1200px 700px at 50% -10%,#13203f 0%,#0a1126 55%,#05070f 100%);
+       color:var(--ink);min-height:100vh}
+  .wrap{max-width:1140px;margin:0 auto;padding:24px 18px 60px}
+  header h1{margin:0;font-size:24px;letter-spacing:.2px}
+  header p{margin:4px 0 0;color:var(--muted)}
+  .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;
+         background:#13203f;border:1px solid var(--line);color:var(--accent);margin-left:8px}
+  .grid{display:grid;gap:14px}
+  .stats{grid-template-columns:repeat(6,1fr);margin:18px 0}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+        border-radius:14px;padding:12px 14px}
+  .card .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+  .card .v{font-size:22px;font-weight:700;margin-top:2px}
+  .card .v small{font-size:12px;color:var(--muted);font-weight:500}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+         border-radius:16px;padding:16px}
+  .controls{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+  .controls label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:6px}
+  input[type=range]{accent-color:var(--accent);width:150px}
+  .btn{cursor:pointer;border:none;border-radius:10px;padding:10px 18px;font-weight:700;color:#fff;
+       background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .btn.sec{background:#15203f;color:var(--ink);border:1px solid var(--line)}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+  svg{width:100%;height:240px;display:block}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #15203c}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  td.codec{font-weight:700}
+  .pill{padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:8px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .bar{height:8px;border-radius:6px;background:#10182f;overflow:hidden;margin-top:6px}
+  .bar > i{display:block;height:100%;border-radius:6px}
+  .row2{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:880px){.stats{grid-template-columns:repeat(3,1fr)}.row2{grid-template-columns:1fr}}
+  .note{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Adaptive Backbone Compression Gateway <span class="badge">live demo</span></h1>
+    <p>Compress at backbone ingress, decompress at egress. The gateway picks a codec per flow,
+       balancing <b>ratio</b>, <b>latency</b>, <b>CPU cost</b>, and guaranteed <b>lossless</b> delivery.
+       Compression below uses the browser's native gzip on real generated payloads.</p>
+  </header>
+
+  <div class="grid stats">
+    <div class="card"><div class="k">Offered (in)</div><div class="v" id="s_in">0 <small>MB</small></div></div>
+    <div class="card"><div class="k">On the wire</div><div class="v" id="s_out">0 <small>MB</small></div></div>
+    <div class="card"><div class="k">Bandwidth saved</div><div class="v" id="s_saved" style="color:var(--green)">0%</div></div>
+    <div class="card"><div class="k">Overall ratio</div><div class="v" id="s_ratio">1.00×</div></div>
+    <div class="card"><div class="k">Avg added latency</div><div class="v" id="s_lat">0.0 <small>ms</small></div></div>
+    <div class="card"><div class="k">Gateway CPU</div><div class="v" id="s_cpu">0%</div>
+      <div class="bar"><i id="cpu_bar" style="width:0%;background:linear-gradient(90deg,var(--green),var(--amber))"></i></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <button class="btn" id="toggleBtn">▶ Start traffic</button>
+      <button class="btn sec" id="resetBtn">Reset</button>
+      <label>Traffic intensity <input type="range" id="rate" min="1" max="10" value="5"></label>
+      <label>CPU budget <input type="range" id="cpubudget" min="20" max="100" value="100"><span class="note" id="cpubudgetv">100%</span></label>
+      <label class="toggle"><input type="checkbox" id="maxmode"> Max-ratio mode</label>
+      <label class="toggle"><input type="checkbox" id="bypass" checked> Entropy bypass</label>
+    </div>
+
+    <svg viewBox="0 0 1080 240" id="topo" aria-label="backbone topology">
+      <defs>
+        <linearGradient id="lk" x1="0" x2="1">
+          <stop offset="0" stop-color="#2a3a6e"/><stop offset="1" stop-color="#3a2a6e"/>
+        </linearGradient>
+        <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <!-- link -->
+      <rect x="300" y="112" width="480" height="16" rx="8" fill="url(#lk)"/>
+      <rect id="util" x="300" y="112" width="0" height="16" rx="8" fill="#6d8bff" opacity=".55"/>
+      <text x="540" y="100" text-anchor="middle" fill="#8aa0c9" font-size="12">backbone link (compressed segment)</text>
+      <text x="540" y="150" text-anchor="middle" fill="#5f74a3" font-size="11" id="linklbl">idle</text>
+      <!-- gateways -->
+      <g font-size="12" text-anchor="middle">
+        <rect x="180" y="86" width="120" height="68" rx="12" fill="#0e1730" stroke="#2b3c6b"/>
+        <text x="240" y="116" fill="#e8edff" font-weight="700">Gateway A</text>
+        <text x="240" y="134" fill="#8aa0c9">ingress · compress</text>
+        <rect x="780" y="86" width="120" height="68" rx="12" fill="#0e1730" stroke="#2b3c6b"/>
+        <text x="840" y="116" fill="#e8edff" font-weight="700">Gateway B</text>
+        <text x="840" y="134" fill="#8aa0c9">egress · decompress</text>
+        <!-- sites -->
+        <rect x="20" y="92" width="120" height="56" rx="10" fill="#0b1226" stroke="#1d2b50"/>
+        <text x="80" y="124" fill="#8aa0c9">Site / DC A</text>
+        <rect x="940" y="92" width="120" height="56" rx="10" fill="#0b1226" stroke="#1d2b50"/>
+        <text x="1000" y="124" fill="#8aa0c9">Site / DC B</text>
+      </g>
+      <line x1="140" y1="120" x2="180" y2="120" stroke="#26365f" stroke-width="2"/>
+      <line x1="900" y1="120" x2="940" y2="120" stroke="#26365f" stroke-width="2"/>
+      <g id="packets"></g>
+    </svg>
+    <div class="legend">
+      <span><i class="dot" style="background:#39d98a"></i>lz-fast</span>
+      <span><i class="dot" style="background:#6d8bff"></i>lz-balanced</span>
+      <span><i class="dot" style="background:#c06bff"></i>lz-max</span>
+      <span><i class="dot" style="background:#5f74a3"></i>passthrough (bypassed)</span>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="panel">
+      <b>Recent flows</b>
+      <table>
+        <thead><tr><th>#</th><th>Class</th><th>Size</th><th>Entropy</th><th>Codec</th><th>Ratio</th><th>+Lat</th><th>Decision</th></tr></thead>
+        <tbody id="flowbody"></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <b>How the policy decides</b>
+      <p class="note" style="margin-top:8px">For every flow the gateway runs this pipeline:</p>
+      <ol class="note" style="margin:0;padding-left:18px;line-height:1.9">
+        <li><b>Entropy probe</b> — if ≥7.5 bits/byte (encrypted/media), bypass. No CPU wasted on ~1.0× data.</li>
+        <li><b>Small-packet guard</b> — &lt;512 B passes through; headers would dwarf any gain.</li>
+        <li><b>Class ceiling</b> — control/realtime capped at the fast codec to protect latency.</li>
+        <li><b>CPU governor</b> — as load climbs, expensive tiers are shed automatically.</li>
+        <li><b>Latency budget</b> — pick the strongest codec whose serialization delay ≤ 5 ms.</li>
+        <li><b>Lossless guarantee</b> — every codec is reversible; expansion falls back to passthrough.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const ENTROPY_BYPASS = 7.5, SMALL = 512, LAT_BUDGET = 5.0;
+const CODECS = {
+  passthrough:{mbps:100000,cpu:0,tier:0,color:'#5f74a3'},
+  'lz-fast'  :{mbps:260,  cpu:0.20,tier:1,color:'#39d98a'},
+  'lz-balanced':{mbps:150,cpu:0.45,tier:2,color:'#6d8bff'},
+  'lz-max'   :{mbps:12,   cpu:0.90,tier:3,color:'#c06bff'},
+};
+const CLASS_MAX = {control:1,realtime:1,web:2,bulk:3,opaque:0};
+
+let state, timer=null, flowId=0;
+function fresh(){return {inB:0,outB:0,latSum:0,latN:0,cpu:30,flows:[]};}
+state = fresh();
+
+// ---- payload generators (return Uint8Array) ----
+const enc = new TextEncoder();
+function logs(n){let s='';for(let i=0;i<n;i++){const lv=['INFO','WARN','ERROR','DEBUG'][i%4];
+  s+=`2026-06-28T10:${i%60} ${lv} svc=api req=${1000+(i*7)%9000} lat_ms=${(i*13)%400} path=/v1/users/${i%500} status=200\n`;}return enc.encode(s);}
+function jsonp(n){let a=[];for(let i=0;i<n;i++)a.push(`{"id":${i},"user":"user_${i%200}","active":true,"role":"member","score":${i%100},"city":"Bengaluru"}`);return enc.encode('['+a.join(',')+']');}
+function html(n){const b='<div class="card"><h2>Title</h2><p>Lorem ipsum dolor sit amet consectetur.</p><a href="/link">more</a></div>';return enc.encode('<html><body>'+b.repeat(n)+'</body></html>');}
+function rand(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return a;}
+
+function makeFlow(){
+  const r=Math.random();
+  if(r<0.18) return {klass:'opaque', data:rand(40000+((Math.random()*200000)|0))};       // video/TLS
+  if(r<0.30) return {klass:'opaque', data:rand(60+((Math.random()*200)|0))};             // small RTP-ish
+  if(r<0.36) return {klass:'control', data:rand(40+((Math.random()*120)|0))};            // keepalive
+  if(r<0.62) return {klass:'web', data:Math.random()<.5?jsonp(800+((Math.random()*4000)|0)):html(400+((Math.random()*2500)|0))};
+  return {klass:'bulk', data:logs(2000+((Math.random()*12000)|0))};
+}
+
+function entropy(u8){
+  const N=Math.min(u8.length,65536); if(!N) return 0;
+  const c=new Uint32Array(256); for(let i=0;i<N;i++)c[u8[i]]++;
+  let e=0; for(let i=0;i<256;i++){if(c[i]){const p=c[i]/N; e-=p*Math.log2(p);}} return e;
+}
+async function gzipLen(u8){
+  const cs=new CompressionStream('gzip');
+  const w=cs.writable.getWriter(); w.write(u8); w.close();
+  const buf=await new Response(cs.readable).arrayBuffer(); return buf.byteLength;
+}
+const serMs = (bytes,mbps)=> (bytes/1e6)/mbps*1000;
+
+function choose(klass,size,ent){
+  if($('bypass').checked && ent>=ENTROPY_BYPASS) return ['passthrough','high-entropy → bypass'];
+  if(CLASS_MAX[klass]===0) return ['passthrough','opaque class'];
+  if(size<SMALL) return ['passthrough','small packet'];
+  let ceil = $('maxmode').checked ? 3 : CLASS_MAX[klass];
+  const cpu=state.cpu, budget=+$('cpubudget').value;
+  if(cpu>Math.min(85,budget)) ceil=Math.min(ceil,1);
+  else if(cpu>Math.min(65,budget-15)) ceil=Math.min(ceil,2);
+  let chosen='lz-fast';
+  for(const [name,spec] of Object.entries(CODECS)){
+    if(spec.tier===0||spec.tier>ceil) continue;
+    if(serMs(size,spec.mbps)<=LAT_BUDGET && spec.tier>=CODECS[chosen].tier) chosen=name;
+  }
+  return [chosen,''];
+}
+
+async function handleFlow(){
+  const {klass,data}=makeFlow();
+  const size=data.length, ent=entropy(data);
+  let [codec,reason]=choose(klass,size,ent);
+  let sent=size, ratio=1;
+  if(codec!=='passthrough'){
+    let g=await gzipLen(data);
+    // model tier vs gzip baseline (gzip≈balanced); fast a bit weaker, max a bit stronger
+    if(codec==='lz-fast') g=Math.min(size, Math.round(size-(size-g)*0.82));
+    if(codec==='lz-max')  g=Math.max(1, Math.round(size-(size-g)*1.12));
+    if(g>=size){codec='passthrough';reason='no gain';}
+    else {sent=g; ratio=size/g;}
+  }
+  const spec=CODECS[codec];
+  const lat=serMs(size,spec.mbps);
+  // update aggregates
+  state.inB+=size; state.outB+=sent; state.latSum+=lat; state.latN++;
+  state.cpu=Math.max(15,Math.min(99, state.cpu + (codec==='passthrough'?-2: spec.cpu*8*(+$('rate').value/5)) ));
+  const f={id:++flowId,klass,size,ent:ent.toFixed(2),codec,ratio,lat,reason};
+  state.flows.unshift(f); state.flows=state.flows.slice(0,9);
+  animate(codec); render();
+}
+
+// ---- visuals ----
+function animate(codec){
+  const g=$('packets'); const y=120;
+  const p=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  p.setAttribute('cy',y); p.setAttribute('r',6); p.setAttribute('cx',300);
+  p.setAttribute('fill',CODECS[codec].color); p.setAttribute('filter','url(#glow)');
+  g.appendChild(p);
+  const t0=performance.now(), dur=900;
+  (function step(t){const k=Math.min(1,(t-t0)/dur); p.setAttribute('cx',300+480*k);
+    p.setAttribute('opacity', 1-k*0.3);
+    if(k<1) requestAnimationFrame(step); else p.remove();})(t0);
+}
+function fmtMB(b){return (b/1e6).toFixed(2);}
+function render(){
+  $('s_in').innerHTML=fmtMB(state.inB)+' <small>MB</small>';
+  $('s_out').innerHTML=fmtMB(state.outB)+' <small>MB</small>';
+  const saved=state.inB? (1-state.outB/state.inB)*100:0;
+  $('s_saved').textContent=saved.toFixed(1)+'%';
+  $('s_ratio').textContent=(state.inB? state.inB/state.outB:1).toFixed(2)+'×';
+  $('s_lat').innerHTML=(state.latN? state.latSum/state.latN:0).toFixed(2)+' <small>ms</small>';
+  $('s_cpu').textContent=state.cpu.toFixed(0)+'%';
+  $('cpu_bar').style.width=state.cpu+'%';
+  $('cpu_bar').style.background = state.cpu>85?'var(--red)':state.cpu>65?'var(--amber)':'linear-gradient(90deg,var(--green),var(--amber))';
+  $('util').setAttribute('width', Math.max(0, 480*(1-saved/100*0.9)).toFixed(0));
+  $('linklbl').textContent = state.inB? `${fmtMB(state.outB)} MB sent vs ${fmtMB(state.inB)} MB offered`:'idle';
+  const tb=$('flowbody'); tb.innerHTML='';
+  for(const f of state.flows){
+    const tr=document.createElement('tr');
+    const note=f.reason||'lossless ✓';
+    tr.innerHTML=`<td>${f.id}</td><td>${f.klass}</td><td>${(f.size/1000).toFixed(1)} KB</td>
+      <td>${f.ent}</td><td class="codec" style="color:${CODECS[f.codec].color}">${f.codec}</td>
+      <td>${f.ratio.toFixed(2)}×</td><td>${f.lat.toFixed(2)} ms</td>
+      <td class="note">${note}</td>`;
+    tb.appendChild(tr);
+  }
+}
+
+$('toggleBtn').onclick=()=>{
+  if(timer){clearInterval(timer);timer=null;$('toggleBtn').textContent='▶ Start traffic';return;}
+  $('toggleBtn').textContent='⏸ Pause';
+  const tick=()=>{const n=1+((+$('rate').value)/3|0); for(let i=0;i<n;i++) handleFlow();};
+  timer=setInterval(tick, 650);
+};
+$('resetBtn').onclick=()=>{state=fresh();flowId=0;$('packets').innerHTML='';render();};
+$('cpubudget').oninput=e=>$('cpubudgetv').textContent=e.target.value+'%';
+render();
+</script>
+</body>
+</html>

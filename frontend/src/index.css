@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: radial-gradient(1200px 700px at 50% -10%, #13203f 0%, #0a1126 55%, #05070f 100%);
+}
+
+@keyframes packet-flow {
+  from { left: 28%; opacity: 1; }
+  to   { left: 72%; opacity: 0.6; }
+}

@@ -1,0 +1,27 @@
+# ── ABC Gateway repo ──
+# dependencies
+node_modules/
+**/node_modules/
+
+# build output
+dist/
+**/dist/
+.vercel/
+
+# python
+__pycache__/
+**/__pycache__/
+*.pyc
+.venv/
+venv/
+
+# scratch / render artifacts
+slide-*.jpg
+*.pdf
+*.tmp
+
+# os / editor
+.DS_Store
+*.log
+.env
+.env.*

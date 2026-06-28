@@ -1,0 +1,23 @@
+{
+  "naive": {
+    "in_bytes": 43475504,
+    "out_bytes": 19470972,
+    "saved_pct": 55.2,
+    "ratio": 2.23,
+    "cpu_units": 39.1,
+    "avg_latency_ms": 60.38,
+    "latency_breaches": 48,
+    "flows": 60
+  },
+  "adaptive": {
+    "in_bytes": 43475504,
+    "out_bytes": 20714491,
+    "saved_pct": 52.4,
+    "ratio": 2.1,
+    "cpu_units": 5.9,
+    "avg_latency_ms": 1.79,
+    "latency_breaches": 6,
+    "flows": 60
+  },
+  "cpu_reduction_pct": 84.9
+}
